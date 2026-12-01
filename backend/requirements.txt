@@ -3,14 +3,12 @@ uvicorn[standard]
 python-multipart
 pandas
 scikit-learn
-scipy
-groq
+anthropic
 sqlalchemy
 psycopg2-binary
-passlib[bcrypt]
+bcrypt
 pyjwt
 python-dotenv
 cryptography
 slowapi
-joblib
 pydantic[email]

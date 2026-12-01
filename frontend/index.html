@@ -572,8 +572,8 @@ animate();
 </div>
 <div class="w-12 h-12 bg-[#6366F1] rounded-full z-10 flex items-center justify-center font-bold border-4 border-[#09090B]">3</div>
 <div class="md:w-1/2 glass-card p-6 rounded-2xl">
-<h3 class="font-bold mb-2">Choose AI mode</h3>
-<p class="text-sm text-on-surface-variant">Select between Free Quick mode or memory-powered Smart mode.</p>
+<h3 class="font-bold mb-2">Add your friends</h3>
+<p class="text-sm text-on-surface-variant">Search friends by username, send a request, and chat like any messenger.</p>
 </div>
 </div>
 <div class="relative flex flex-col md:flex-row-reverse items-center gap-8 reveal-on-scroll">
@@ -592,8 +592,8 @@ animate();
 </div>
 <div class="w-12 h-12 bg-[#6366F1] rounded-full z-10 flex items-center justify-center font-bold border-4 border-[#09090B]">5</div>
 <div class="md:w-1/2 glass-card p-6 rounded-2xl">
-<h3 class="font-bold mb-2">Deploy conversations</h3>
-<p class="text-sm text-on-surface-variant">Activate Dopel whenever you're away. It handles the chat, you keep the focus.</p>
+<h3 class="font-bold mb-2">Turn on AI mode</h3>
+<p class="text-sm text-on-surface-variant">Flip AI mode on when you're away. Your Dopel replies to friends for you.</p>
 </div>
 </div>
 </div>
@@ -609,18 +609,18 @@ animate();
 </div>
 <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
 <div class="glass-card p-12 rounded-3xl reveal-on-scroll">
-<h3 class="text-2xl font-bold mb-2">Quick Mode</h3>
+<h3 class="text-2xl font-bold mb-2">Dopel Chat</h3>
 <div class="flex items-baseline gap-2 mb-6">
 <span class="text-4xl font-bold text-white">Free</span>
 <span class="text-on-surface-variant">Forever</span>
 </div>
-<p class="text-on-surface-variant mb-8">Perfect for basic mimicry and short responses.</p>
+<p class="text-on-surface-variant mb-8">A clean messenger for you and your friends.</p>
 <ul class="space-y-4 mb-10">
-<li class="flex items-center gap-3"><span class="material-symbols-outlined text-green-500">check_circle</span> Instant training</li>
-<li class="flex items-center gap-3"><span class="material-symbols-outlined text-green-500">check_circle</span> Basic slang detection</li>
-<li class="flex items-center gap-3 text-on-surface-variant"><span class="material-symbols-outlined opacity-30">cancel</span> No memory</li>
+<li class="flex items-center gap-3"><span class="material-symbols-outlined text-green-500">check_circle</span> Add friends by username</li>
+<li class="flex items-center gap-3"><span class="material-symbols-outlined text-green-500">check_circle</span> Real-time 1:1 chats</li>
+<li class="flex items-center gap-3"><span class="material-symbols-outlined text-green-500">check_circle</span> Test your Dopel privately</li>
 </ul>
-<button onclick="openAuthModal('quick')" class="js-get-started w-full py-4 glass-card border border-white/10 rounded-xl hover:bg-white/5 font-bold transition-all">Get Started</button>
+<button onclick="openAuthModal()" class="js-get-started w-full py-4 glass-card border border-white/10 rounded-xl hover:bg-white/5 font-bold transition-all">Get Started</button>
 </div>
 <div class="glass-card p-12 rounded-3xl border-2 border-[#6366F1]/50 relative reveal-on-scroll" style="transition-delay: 100ms;">
 <div class="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-[#6366F1] text-white text-xs font-bold rounded-full uppercase tracking-widest">Recommended</div>
@@ -629,13 +629,13 @@ animate();
 <span class="text-4xl font-bold text-white">Free</span>
 <span class="text-on-surface-variant">Forever</span>
 </div>
-<p class="text-on-surface-variant mb-8">Deep context awareness and long-term conversation memory.</p>
+<p class="text-on-surface-variant mb-8">Your Dopel learns how you text and replies for you.</p>
 <ul class="space-y-4 mb-10">
 <li class="flex items-center gap-3"><span class="material-symbols-outlined text-green-500">check_circle</span> Context-aware replies</li>
-<li class="flex items-center gap-3"><span class="material-symbols-outlined text-green-500">check_circle</span> Long-term memory</li>
+<li class="flex items-center gap-3"><span class="material-symbols-outlined text-green-500">check_circle</span> Replies for you in AI mode</li>
 <li class="flex items-center gap-3"><span class="material-symbols-outlined text-green-500">check_circle</span> Full slang &amp; humor mimicry</li>
 </ul>
-<button onclick="openAuthModal('smart')" class="js-get-started w-full py-4 bg-[#6366F1] text-white rounded-xl font-bold transition-all primary-glow hover:scale-105">Upgrade Now</button>
+<button onclick="openAuthModal()" class="js-get-started w-full py-4 bg-[#6366F1] text-white rounded-xl font-bold transition-all primary-glow hover:scale-105">Get Started</button>
 </div>
 </div>
 </div>
@@ -766,7 +766,7 @@ animate();
 </button>
 
 <div class="font-headline-lg text-headline-lg font-bold tracking-tighter text-on-surface mb-1" id="authTitle">Create your account</div>
-<p class="text-on-surface-variant text-body-md mb-6" id="authSubtitle">One account, then pick Quick or Smart Mode next.</p>
+<p class="text-on-surface-variant text-body-md mb-6" id="authSubtitle">One account — then add friends and train your Dopel.</p>
 
 <div id="authError" class="hidden mb-4 text-sm px-4 py-3 rounded-lg bg-[#93000a]/20 text-[#ffb4ab] border border-[#93000a]/40"></div>
 
@@ -774,6 +774,8 @@ animate();
 <div id="signupNameWrapper">
 <label class="block text-label-sm text-on-surface-variant mb-1.5" for="authName">Your name (exactly as it appears in your WhatsApp chat exports)</label>
 <input id="authName" type="text" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-[#6366F1] transition-colors" placeholder="e.g. Satyam Raj"/>
+<label class="block text-label-sm text-on-surface-variant mb-1.5 mt-4" for="authUsername">Username (friends find you with this)</label>
+<input id="authUsername" type="text" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-[#6366F1] transition-colors" placeholder="e.g. satyam_raj"/>
 </div>
 <div>
 <label class="block text-label-sm text-on-surface-variant mb-1.5" for="authEmail">Email</label>
@@ -806,9 +808,7 @@ animate();
         selectedPlanBeforeAuth = preselectedPlan || null;
         if (getToken()) {
             // Already logged in — skip straight to the right place.
-            window.location.href = selectedPlanBeforeAuth
-                ? `train.html?plan=${selectedPlanBeforeAuth}`
-                : "plans.html";
+            window.location.href = "app.html";
             return;
         }
         setAuthMode('signup');
@@ -835,9 +835,10 @@ animate();
         document.getElementById('authTitle').textContent = isLogin ? 'Welcome back' : 'Create your account';
         document.getElementById('authSubtitle').textContent = isLogin
             ? 'Log in to keep talking to your Dopel.'
-            : 'One account, then pick Quick or Smart Mode next.';
+            : 'One account — then add friends and train your Dopel.';
         document.getElementById('signupNameWrapper').classList.toggle('hidden', isLogin);
         document.getElementById('authName').required = !isLogin;
+        document.getElementById('authUsername').required = !isLogin;
         document.getElementById('authSubmitBtn').textContent = isLogin ? 'Log in' : 'Create account';
         document.getElementById('authToggleText').textContent = isLogin ? "Don't have an account?" : 'Already have an account?';
         document.getElementById('authToggleAction').textContent = isLogin ? 'Sign up' : 'Log in';
@@ -862,9 +863,10 @@ animate();
         const email = document.getElementById('authEmail').value.trim();
         const password = document.getElementById('authPassword').value;
         const name = document.getElementById('authName').value.trim();
+        const username = document.getElementById('authUsername').value.trim();
 
         const endpoint = authMode === 'signup' ? '/auth/signup' : '/auth/login';
-        const body = authMode === 'signup' ? { name, email, password } : { email, password };
+        const body = authMode === 'signup' ? { name, username, email, password } : { email, password };
 
         const submitBtn = document.getElementById('authSubmitBtn');
         submitBtn.disabled = true;
@@ -887,9 +889,7 @@ animate();
 
             // Signup and login both return the token directly now — no OTP step.
             saveSession(data);
-            window.location.href = selectedPlanBeforeAuth
-                ? `train.html?plan=${selectedPlanBeforeAuth}`
-                : "plans.html";
+            window.location.href = "app.html";
         } catch (err) {
             showAuthError('Could not reach the server. Is the backend running?');
             submitBtn.disabled = false;

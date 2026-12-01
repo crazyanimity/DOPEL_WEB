@@ -7,8 +7,7 @@ try:
 except Exception:  # pragma: no cover - fallback for minimal deployments
     class Limiter:  # type: ignore[override]
         def __init__(self, *args, **kwargs):
-            self.args = args
-            self.kwargs = kwargs
+            pass
 
         def limit(self, *args, **kwargs):
             def decorator(func):
@@ -18,13 +17,19 @@ except Exception:  # pragma: no cover - fallback for minimal deployments
     def get_remote_address(*args, **kwargs):
         return "local"
 
-ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY") or Fernet.generate_key().decode()
+# Must be a fixed key from the environment. A random fallback key would change on every
+# restart and make all previously stored training data impossible to decrypt.
+ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
+if not ENCRYPTION_KEY or ENCRYPTION_KEY == "REPLACE_WITH_FERNET_KEY":
+    raise RuntimeError(
+        "ENCRYPTION_KEY is not set. Generate one with: "
+        "python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\""
+    )
 
 _fernet = Fernet(ENCRYPTION_KEY.encode())
 
 
 def encrypt_bytes(data: bytes) -> bytes:
-    """Encrypts data before it touches disk (e.g. saved training pairs)."""
     return _fernet.encrypt(data)
 
 
@@ -32,7 +37,5 @@ def decrypt_bytes(token: bytes) -> bytes:
     return _fernet.decrypt(token)
 
 
-# Rate limiter — applied per-route in main.py.
-# Keyed by client IP; protects login/signup from brute force and /chat from cost abuse
-# (every /chat call on Smart Mode costs a Groq API call).
+# Rate limiter keyed by client IP — applied per-route in main.py.
 limiter = Limiter(key_func=get_remote_address)
