@@ -1,72 +1,45 @@
-# Dopel — full stack
+# Dopel — chat app with an AI double
 
-## What changed from your two scripts
-- Both your training scripts ("ye wala" TF-IDF/SGD, and the FAISS+Groq RAG one) are now wrapped
-  behind a real API in `backend/ml_engine.py`, unchanged in their core logic.
-- Sessions used to live in memory (`SESSIONS = {}`) and vanished on every restart. They're now
-  persisted to disk under `backend/storage/<user_id>/` and tracked in Postgres, so a user's
-  trained Dopel survives server restarts.
-- The Groq API key is **only** ever read from the server's `.env` file (`GROQ_API_KEY`). It is
-  never sent from, or accepted from, the browser. The old frontend had a password-style input for
-  it — that field is gone entirely.
-- Every training/chat request is tied to a logged-in user via JWT — nobody can train or chat as
-  someone else, and nobody re-types their name (it comes from their account).
+Dopel is a messenger where your **Dopel** (an AI trained on your WhatsApp chats) can reply to friends for you.
 
-## Flow
-1. `index.html` — landing page. "Get Started" opens a signup/login modal (calls
-   `POST /api/auth/signup` or `/api/auth/login`), same modal either way.
-2. `plans.html` — after login, pick Quick or Smart Mode.
-3. `train.html` — upload any number of `.txt` WhatsApp exports → `POST /api/train` kicks off
-   training in the background → frontend polls `GET /api/persona/{plan}/status` every 2s →
-   once `status == "ready"`, the chat panel below unlocks (scroll down to it) →
-   `POST /api/chat` talks to your trained Dopel.
+## How it works
+1. **Sign up** on `index.html` with your name (exactly as it appears in your WhatsApp exports) and a username.
+2. **Chats** (`app.html`): add friends by username → they accept → you chat 1:1 like any messenger.
+3. **Test Dopel** (`app.html#test`): upload `.txt` WhatsApp exports. Smart Mode turns them into
+   "they said → you replied" pairs (stored encrypted in Postgres). Then talk to your Dopel privately.
+4. **AI mode**: flip it on and your Dopel answers friends' messages for you, using RAG —
+   the 5 most similar past exchanges + the recent conversation → Claude writes a reply in your style.
+   AI replies are marked "✦ Dopel" in the chat.
 
-## Backend setup
+## Backend (FastAPI, `backend/`)
 ```bash
 cd backend
 cp .env.example .env        # fill in real values — see comments in the file
 pip install -r requirements.txt
-
-# create the Postgres tables (run once)
-python -c "from database import Base, engine; import models; Base.metadata.create_all(engine)"
-
 uvicorn main:app --reload --port 8000
 ```
+Tables are created (and older databases upgraded) automatically on startup.
 
-You need a real Postgres database reachable at the `DATABASE_URL` you put in `.env`. Locally,
-the fastest way is Docker:
-```bash
-docker run --name dopel-db -e POSTGRES_USER=dopel_user -e POSTGRES_PASSWORD=CHANGE_ME \
-  -e POSTGRES_DB=dopel_db -p 5432:5432 -d postgres:16
-```
+### Environment variables
+| Name | Required | What it does |
+|---|---|---|
+| `DATABASE_URL` | yes | Postgres (Neon). Without it the app falls back to a local SQLite file that is wiped on every Render deploy. |
+| `JWT_SECRET` | yes | Signs login sessions. |
+| `ENCRYPTION_KEY` | yes | Fernet key for training data. **Never change it** — old Dopels become unreadable. |
+| `ANTHROPIC_API_KEY` | for AI | Without it everything works except AI replies. |
+| `ANTHROPIC_MODEL` | no | Defaults to `claude-haiku-5-5`. |
+| `DAILY_AI_LIMIT` | no | AI replies per user per day (default 100). |
+| `CORS_ORIGINS` | yes in prod | e.g. `https://dopelweb.vercel.app` |
 
-## Frontend
-Any static file server works (VS Code Live Server, `python -m http.server`, etc.) — open
-`index.html` through it, not by double-clicking, since it makes real `fetch()` calls to the
-backend and some browsers block those from a bare `file://` page.
+## Frontend (`frontend/`)
+Plain HTML + Tailwind CDN, no build step. Serve the folder with any static server.
+`API_BASE` is picked automatically (localhost → `127.0.0.1:8000`, otherwise the Render API); override it in `config.js`.
 
-If your backend isn't on `localhost:8000`, update `API_BASE` in `frontend/shared.js`.
-
-## Security measures included
-- **Passwords**: bcrypt-hashed (`passlib`), never stored or logged in plain text.
-- **Sessions**: JWT, signed with a server-only secret, expires after `JWT_EXPIRE_MINUTES`
-  (default 24h). Every protected endpoint verifies it via `get_current_user` — the frontend
-  can't just claim to be any user.
-- **Groq key**: server-side env var only, never touches the client or the database.
-- **Encryption at rest**: the retained message pairs used for Smart Mode retrieval are encrypted
-  with Fernet (`ENCRYPTION_KEY`) before being written to disk.
-- **Rate limiting** (`slowapi`): signup 5/min, login 10/min (brute-force protection), training
-  10/hour, chat 30/min (keeps Groq API costs bounded per user).
-- **CORS**: locked to the origins you list in `CORS_ORIGINS`, not `*`.
-- Login and signup return the same generic error message ("Incorrect email or password") so an
-  attacker can't use error differences to enumerate which emails are registered.
-
-## What's intentionally NOT included (be aware before going to real production)
-- **Model artifacts on local disk** (`backend/storage/`) — fine for one server. If you deploy to
-  multiple instances/containers, move this to shared object storage (S3, etc.) since each
-  instance would otherwise have its own disk.
-- **Email verification / password reset** — signup currently trusts any email address as given.
-- **HTTPS** — this all assumes you put it behind a reverse proxy (nginx/Caddy) or platform
-  (Render/Railway/Fly.io) that terminates TLS. Never run this over plain HTTP in production.
-- **Groq spend caps** — the rate limit slows abuse but doesn't hard-cap total API spend; set a
-  budget alert in the Groq console too.
+## Safety and cost controls
+- Passwords hashed with bcrypt; JWT sessions; every endpoint checks the logged-in user.
+- Training data is encrypted at rest and lives in Postgres — nothing is written to the server disk.
+- AI replies are only triggered by **human** messages, so two Dopels can never loop on each other.
+  A burst of messages gets one reply, and the Dopel stays quiet if you've already answered.
+- Per-user daily AI cap + per-IP rate limits. Also set a monthly spend limit in the Anthropic Console.
+- Someone asking "are you a bot?" always gets an honest answer.
+- Chat messages are rendered as text, never HTML.

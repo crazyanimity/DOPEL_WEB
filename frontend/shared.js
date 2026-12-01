@@ -1,4 +1,4 @@
-// Shared across index.html, plans.html, train.html.
+// Shared across index.html and app.html.
 // Override via frontend/config.js or by setting window.DOPL_CONFIG.API_BASE.
 window.DOPL_CONFIG = window.DOPL_CONFIG || {};
 
@@ -21,7 +21,7 @@ const _defaultApiBase = (() => {
 
 window.DOPL_CONFIG.API_BASE = window.DOPL_CONFIG.API_BASE || _defaultApiBase;
 
-// Shared across index.html, plans.html, train.html.
+// Shared across index.html and app.html.
 // Override via frontend/config.js or by setting window.DOPL_CONFIG.API_BASE.
 const API_BASE = (window.DOPL_CONFIG && window.DOPL_CONFIG.API_BASE) || _defaultApiBase;
 
@@ -29,6 +29,7 @@ function saveSession(data) {
     localStorage.setItem("dopel_token", data.access_token);
     localStorage.setItem("dopel_name", data.name);
     localStorage.setItem("dopel_email", data.email);
+    if (data.username) localStorage.setItem("dopel_username", data.username);
 }
 
 function getToken() {

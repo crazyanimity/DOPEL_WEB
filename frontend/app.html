@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Dopel — Chats</title>
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<style>
+  body { background:#09090B; color:#e5e1e4; font-family:'Inter',sans-serif; }
+  .glass { background:rgba(17,17,17,.8); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.1); }
+  .ms { font-family:'Material Symbols Outlined'; font-weight:400; font-style:normal; font-size:22px; line-height:1; display:inline-block; -webkit-font-smoothing:antialiased; }
+  .rail-btn { width:48px; height:48px; border-radius:14px; display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,.5); transition:all .2s; }
+  .rail-btn:hover { color:#fff; background:rgba(255,255,255,.06); }
+  .rail-btn.active { color:#fff; background:rgba(99,102,241,.2); box-shadow:inset 0 0 0 1px rgba(99,102,241,.5); }
+  .chat-row.active { background:rgba(99,102,241,.12); }
+  .switch { width:46px; height:26px; border-radius:999px; background:rgba(255,255,255,.15); position:relative; transition:background .2s; flex:none; }
+  .switch::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .2s; }
+  .switch.on { background:#6366F1; box-shadow:0 0 16px rgba(99,102,241,.5); }
+  .switch.on::after { transform:translateX(20px); }
+  .switch:disabled { opacity:.4; cursor:not-allowed; }
+  .scroll-thin::-webkit-scrollbar { width:6px; } .scroll-thin::-webkit-scrollbar-thumb { background:rgba(255,255,255,.1); border-radius:3px; }
+  input:focus-visible, button:focus-visible { outline:2px solid #818cf8; outline-offset:2px; }
+  .bubble-in { animation: pop .18s ease-out; }
+  @media (min-width:768px) { #backBtn { display:none; } }
+  @keyframes pop { from { opacity:0; transform:translateY(4px); } }
+  @media (prefers-reduced-motion: reduce) { .bubble-in { animation:none; } }
+</style>
+</head>
+<body class="h-[100dvh] overflow-hidden">
+<script src="config.js"></script>
+
+<div class="h-full flex">
+  <!-- Rail -->
+  <aside class="w-16 md:w-20 flex-none border-r border-white/10 flex flex-col items-center py-4 gap-2 bg-black/40">
+    <div class="w-10 h-10 rounded-xl bg-[#6366F1] flex items-center justify-center font-extrabold text-white mb-4" style="box-shadow:0 0 20px rgba(99,102,241,.4)">D</div>
+    <button class="rail-btn active" id="navChats" title="Chats" aria-label="Chats"><span class="ms">chat</span></button>
+    <button class="rail-btn" id="navTest" title="Test Dopel" aria-label="Test Dopel"><span class="ms">science</span></button>
+    <div class="flex-1"></div>
+    <button class="rail-btn" id="logoutBtn" title="Log out" aria-label="Log out"><span class="ms">logout</span></button>
+    <div id="meAvatar" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center font-bold text-sm" title=""></div>
+  </aside>
+
+  <!-- CHATS VIEW -->
+  <section id="chatsView" class="flex-1 flex min-w-0">
+    <div id="listPane" class="w-full md:w-[360px] flex-none border-r border-white/10 flex flex-col min-h-0">
+      <div class="px-5 pt-5 pb-3 flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-white">Chats</h1>
+          <p id="meHandle" class="text-sm text-white/40"></p>
+        </div>
+        <button id="addBtn" class="flex items-center gap-1.5 bg-[#6366F1] text-white text-sm font-semibold pl-3 pr-4 h-10 rounded-full hover:opacity-90 active:scale-95 transition">
+          <span class="ms" style="font-size:20px">person_add</span> Add Dopel
+        </button>
+      </div>
+
+      <div class="mx-4 mb-3 glass rounded-2xl p-4 flex items-center gap-3">
+        <span class="ms text-[#818cf8]">smart_toy</span>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-semibold text-white">AI mode</div>
+          <div id="aiHint" class="text-xs text-white/50">Your Dopel replies for you</div>
+        </div>
+        <button id="aiSwitch" class="switch" role="switch" aria-checked="false" aria-label="AI mode"></button>
+      </div>
+
+      <div id="requestsBox" class="hidden mx-4 mb-3"></div>
+
+      <div id="chatList" class="flex-1 overflow-y-auto scroll-thin px-2 pb-4"></div>
+    </div>
+
+    <div id="convoPane" class="hidden md:flex flex-1 flex-col min-w-0 min-h-0">
+      <div id="convoEmpty" class="flex-1 flex flex-col items-center justify-center text-center px-8 gap-3">
+        <div class="w-16 h-16 rounded-2xl bg-[#6366F1]/15 flex items-center justify-center"><span class="ms text-[#818cf8]" style="font-size:32px">forum</span></div>
+        <p class="text-white font-semibold">Pick a chat</p>
+        <p class="text-sm text-white/50 max-w-xs">Or add someone's Dopel by their username to start talking.</p>
+      </div>
+      <div id="convo" class="hidden flex-1 flex-col min-h-0">
+        <div class="h-16 flex-none border-b border-white/10 flex items-center gap-3 px-4">
+          <button id="backBtn" class="md:hidden rail-btn !w-10 !h-10" aria-label="Back"><span class="ms">arrow_back</span></button>
+          <div id="convoAvatar" class="w-10 h-10 rounded-full bg-[#6366F1] flex items-center justify-center font-bold text-white"></div>
+          <div class="flex-1 min-w-0">
+            <div id="convoName" class="font-semibold text-white truncate"></div>
+            <div id="convoUser" class="text-xs text-white/40 truncate"></div>
+          </div>
+          <span id="convoAi" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-[#6366F1]/20 text-[#c0c1ff] border border-[#6366F1]/40">Dopel is replying</span>
+        </div>
+        <div id="messages" class="flex-1 overflow-y-auto scroll-thin px-4 py-4 flex flex-col gap-1.5"></div>
+        <form id="composer" class="flex-none p-3 border-t border-white/10 flex gap-2">
+          <input id="msgInput" maxlength="2000" autocomplete="off" placeholder="Type a message…"
+            class="flex-1 min-w-0 bg-white/5 border border-white/10 rounded-xl px-4 h-12 text-base text-white placeholder:text-white/40 focus:outline-none focus:border-[#6366F1]"/>
+          <button class="w-12 h-12 flex-none rounded-xl bg-[#6366F1] text-white flex items-center justify-center hover:opacity-90 active:scale-95 transition" aria-label="Send"><span class="ms">send</span></button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEST DOPEL VIEW -->
+  <section id="testView" class="hidden flex-1 overflow-y-auto scroll-thin">
+    <div class="max-w-5xl mx-auto px-5 py-8">
+      <h1 class="text-3xl font-extrabold tracking-tight text-white">Test Dopel</h1>
+      <p class="text-white/50 mt-1 mb-8">Train your Dopel on your WhatsApp chats, then talk to it before letting it reply to friends.</p>
+      <div class="grid lg:grid-cols-2 gap-6">
+        <div class="glass rounded-2xl p-6">
+          <h2 class="text-lg font-bold text-white mb-1">1. Train</h2>
+          <p class="text-sm text-white/50 mb-5">Upload WhatsApp exports (.txt). Smart Mode learns how you reply.</p>
+          <div id="trainState" class="mb-5"></div>
+          <div id="trainError" class="hidden mb-4 text-sm px-4 py-3 rounded-lg bg-red-900/30 text-red-300 border border-red-800"></div>
+          <form id="trainForm" class="flex flex-col gap-4">
+            <div>
+              <label for="exportName" class="block text-xs text-white/60 mb-1.5">Your name as it appears in the exports</label>
+              <input id="exportName" maxlength="120" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 h-11 text-base text-white focus:outline-none focus:border-[#6366F1]"/>
+            </div>
+            <div>
+              <label for="chatFiles" class="block text-xs text-white/60 mb-1.5">Chat exports</label>
+              <input id="chatFiles" type="file" accept=".txt" multiple
+                class="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2.5 text-sm text-white/70 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-[#6366F1] file:text-white file:font-semibold file:cursor-pointer"/>
+              <div id="fileList" class="mt-2 flex flex-wrap gap-2"></div>
+            </div>
+            <button id="trainBtn" class="w-full h-12 bg-[#6366F1] text-white rounded-xl font-bold hover:opacity-90 active:scale-95 transition">Start training</button>
+          </form>
+        </div>
+        <div class="glass rounded-2xl p-6 flex flex-col" style="min-height:460px">
+          <h2 class="text-lg font-bold text-white mb-1">2. Talk to it</h2>
+          <p class="text-sm text-white/50 mb-4">You play the friend. Your Dopel answers like you.</p>
+          <div id="testMessages" class="flex-1 overflow-y-auto scroll-thin flex flex-col gap-1.5 pr-1 mb-3 min-h-[260px]"></div>
+          <form id="testForm" class="flex gap-2">
+            <input id="testInput" maxlength="2000" autocomplete="off" placeholder="Train first to unlock"
+              class="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 h-12 text-base text-white placeholder:text-white/40 focus:outline-none focus:border-[#6366F1] disabled:opacity-50" disabled/>
+            <button id="testSend" class="w-12 h-12 rounded-xl bg-[#6366F1] text-white flex items-center justify-center disabled:opacity-40" aria-label="Send" disabled><span class="ms">send</span></button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Add Dopel modal -->
+<div id="addModal" class="fixed inset-0 z-50 hidden items-start justify-center bg-black/70 backdrop-blur-sm px-4 pt-[12vh]">
+  <div class="glass w-full max-w-md rounded-2xl p-5" style="background:rgba(19,19,21,.97)">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-bold text-white">Add a Dopel</h2>
+      <button data-close class="rail-btn !w-10 !h-10" aria-label="Close"><span class="ms">close</span></button>
+    </div>
+    <div class="relative">
+      <span class="ms absolute left-3 top-3 text-white/40">alternate_email</span>
+      <input id="searchInput" autocomplete="off" placeholder="Search by username"
+        class="w-full bg-white/5 border border-white/10 rounded-xl pl-11 pr-4 h-12 text-base text-white placeholder:text-white/40 focus:outline-none focus:border-[#6366F1]"/>
+    </div>
+    <div id="searchResults" class="mt-3 flex flex-col gap-1 max-h-[50vh] overflow-y-auto scroll-thin"></div>
+  </div>
+</div>
+
+<!-- Username setup modal (accounts created before usernames existed) -->
+<div id="unameModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm px-4">
+  <form id="unameForm" class="glass w-full max-w-md rounded-2xl p-6" style="background:rgba(19,19,21,.97)">
+    <h2 class="text-xl font-bold text-white mb-1">Pick a username</h2>
+    <p class="text-sm text-white/50 mb-5">Friends find your Dopel with it. 3–20 letters, numbers or _.</p>
+    <div id="unameError" class="hidden mb-3 text-sm px-4 py-3 rounded-lg bg-red-900/30 text-red-300 border border-red-800"></div>
+    <input id="unameInput" required pattern="[A-Za-z0-9_]{3,20}" maxlength="20" placeholder="e.g. satyam_raj"
+      class="w-full bg-white/5 border border-white/10 rounded-xl px-4 h-12 text-base text-white focus:outline-none focus:border-[#6366F1] mb-4"/>
+    <button class="w-full h-12 bg-[#6366F1] text-white rounded-xl font-bold hover:opacity-90">Save</button>
+  </form>
+</div>
+
+<div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden glass rounded-xl px-4 py-3 text-sm text-white"></div>
+
+<script src="shared.js"></script>
+<script>
+{
+if (!requireAuth()) throw new Error("Not authenticated");
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const initial = (s) => (s || "?").trim().charAt(0).toUpperCase();
+const parseTime = (t) => t ? new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(t) ? t : t + "Z") : null;
+const fmtTime = (t) => { const d = parseTime(t); if (!d) return ""; const now = new Date();
+  return d.toDateString() === now.toDateString() ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString([], { day: "numeric", month: "short" }); };
+
+let me = null, chats = [], active = null, lastId = 0, msgTimer = null, listTimer = null, trainTimer = null;
+
+async function api(path, opts = {}) {
+  if (opts.json !== undefined) { opts.body = JSON.stringify(opts.json); opts.headers = { "Content-Type": "application/json" }; delete opts.json; }
+  const res = await authFetch(path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Something went wrong.");
+  return data;
+}
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.add("hidden"), 3500); }
+function showModal(id, on) { $(id).classList.toggle("hidden", !on); $(id).classList.toggle("flex", on); }
+
+// ---------- me + AI mode ----------
+function renderMe() {
+  $("meAvatar").textContent = initial(me.name);
+  $("meAvatar").title = me.name;
+  $("meHandle").textContent = me.username ? "@" + me.username : "";
+  const sw = $("aiSwitch"), ready = me.persona_status === "ready";
+  sw.classList.toggle("on", me.ai_mode);
+  sw.setAttribute("aria-checked", String(me.ai_mode));
+  sw.disabled = !ready && !me.ai_mode;
+  $("aiHint").textContent = !ready ? (me.persona_status === "training" ? "Training your Dopel…" : "Train your Dopel in Test Dopel first")
+    : me.ai_mode ? "On — your Dopel is replying for you" : "Off — you reply yourself";
+  if (!$("exportName").value) $("exportName").value = me.name;
+}
+async function loadMe() {
+  me = await api("/me");
+  renderMe();
+  if (!me.username) showModal("unameModal", true);
+}
+$("aiSwitch").onclick = async () => {
+  try { me = await api("/me", { method: "PATCH", json: { ai_mode: !me.ai_mode } }); renderMe();
+    toast(me.ai_mode ? "AI mode on — your Dopel will reply to friends" : "AI mode off"); }
+  catch (e) { toast(e.message); }
+};
+$("unameForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  try { me = await api("/me", { method: "PATCH", json: { username: $("unameInput").value.trim() } });
+    localStorage.setItem("dopel_username", me.username); renderMe(); showModal("unameModal", false); }
+  catch (e) { $("unameError").textContent = e.message; $("unameError").classList.remove("hidden"); }
+};
+
+// ---------- requests ----------
+async function loadRequests() {
+  let r; try { r = await api("/friends/requests"); } catch { return; }
+  const box = $("requestsBox"); box.replaceChildren();
+  if (!r.incoming.length && !r.outgoing.length) { box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  const card = el("div", "glass rounded-2xl p-3");
+  if (r.incoming.length) {
+    card.append(el("div", "text-xs font-semibold text-white/50 px-1 mb-2", `Requests (${r.incoming.length})`));
+    r.incoming.forEach((q) => {
+      const row = el("div", "flex items-center gap-3 px-1 py-1.5");
+      row.append(el("div", "w-9 h-9 rounded-full bg-white/10 flex items-center justify-center font-bold text-sm", initial(q.name)));
+      const who = el("div", "flex-1 min-w-0"); who.append(el("div", "text-sm font-semibold text-white truncate", q.name), el("div", "text-xs text-white/40 truncate", "@" + q.username));
+      const ok = el("button", "h-9 px-3 rounded-lg bg-[#6366F1] text-white text-sm font-semibold", "Accept");
+      const no = el("button", "h-9 w-9 rounded-lg bg-white/5 text-white/60 flex items-center justify-center"); no.append(el("span", "ms", "close")); no.setAttribute("aria-label", "Decline");
+      ok.onclick = () => answer(q.id, "accept", q.username); no.onclick = () => answer(q.id, "decline");
+      row.append(who, ok, no); card.append(row);
+    });
+  }
+  if (r.outgoing.length) card.append(el("div", "text-xs text-white/40 px-1 pt-2", "Waiting on: " + r.outgoing.map((q) => "@" + q.username).join(", ")));
+  box.append(card);
+}
+async function answer(id, action, username) {
+  try { await api(`/friends/requests/${id}/${action}`, { method: "POST" }); await refreshList();
+    if (action === "accept" && username) openChat(username); }
+  catch (e) { toast(e.message); }
+}
+
+// ---------- chat list ----------
+async function loadChats() {
+  try { chats = await api("/chats"); } catch { return; }
+  const list = $("chatList"); list.replaceChildren();
+  if (!chats.length) {
+    const empty = el("div", "text-center px-6 py-16");
+    empty.append(el("div", "ms text-white/20", "group_add"), el("p", "text-white font-semibold mt-3", "No chats yet"),
+      el("p", "text-sm text-white/50 mt-1", "Tap Add Dopel and search a friend's username."));
+    empty.firstChild.style.fontSize = "44px"; list.append(empty); return;
+  }
+  chats.forEach((c) => {
+    const row = el("button", "chat-row w-full text-left flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-white/5 transition" + (active === c.username ? " active" : ""));
+    const av = el("div", "relative w-11 h-11 flex-none rounded-full bg-[#6366F1]/80 flex items-center justify-center font-bold text-white", initial(c.name));
+    if (c.ai_mode) { const dot = el("span", "absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#09090B] flex items-center justify-center"); dot.append(el("span", "w-2.5 h-2.5 rounded-full bg-[#818cf8]")); dot.title = "AI mode on"; av.append(dot); }
+    const mid = el("div", "flex-1 min-w-0");
+    const top = el("div", "flex items-baseline gap-2");
+    top.append(el("span", "font-semibold text-white truncate flex-1", c.name), el("span", "text-xs text-white/40 flex-none", fmtTime(c.last_at)));
+    const bottom = el("div", "flex items-center gap-2");
+    bottom.append(el("span", "text-sm truncate flex-1 " + (c.unread ? "text-white" : "text-white/45"),
+      c.last_text ? (c.last_from_me ? "You: " : "") + c.last_text : "Say hi 👋"));
+    if (c.unread) bottom.append(el("span", "min-w-[20px] h-5 px-1.5 rounded-full bg-[#6366F1] text-white text-xs font-bold flex items-center justify-center", String(c.unread)));
+    mid.append(top, bottom); row.append(av, mid);
+    row.onclick = () => openChat(c.username);
+    list.append(row);
+  });
+}
+async function refreshList() { await Promise.all([loadChats(), loadRequests()]); }
+
+// ---------- conversation ----------
+function bubble(m, otherName) {
+  const wrap = el("div", "bubble-in flex flex-col max-w-[80%] " + (m.from_me ? "self-end items-end" : "self-start items-start"));
+  const b = el("div", "px-4 py-2.5 rounded-2xl text-[15px] leading-snug whitespace-pre-wrap break-words " +
+    (m.from_me ? "bg-[#6366F1] text-white rounded-br-md" : "glass text-white rounded-bl-md"), m.text);
+  if (m.is_ai) b.classList.add("ring-1", "ring-[#c0c1ff]/40");
+  wrap.append(b);
+  const tag = m.is_ai ? (m.from_me || otherName === "Your" ? "✦ Your Dopel" : `✦ ${otherName}'s Dopel`) : "";
+  const meta = el("div", "text-[11px] text-white/35 mt-0.5 px-1", [tag, fmtTime(m.created_at)].filter(Boolean).join(" · "));
+  wrap.append(meta);
+  return wrap;
+}
+async function openChat(username) {
+  active = username; lastId = 0;
+  const c = chats.find((x) => x.username === username) || { username, name: username, ai_mode: false };
+  $("convoEmpty").classList.add("hidden"); $("convo").classList.remove("hidden"); $("convo").classList.add("flex");
+  $("convoPane").classList.remove("hidden"); $("convoPane").classList.add("flex");
+  $("listPane").classList.add("hidden", "md:flex"); $("listPane").classList.remove("flex");
+  $("convoAvatar").textContent = initial(c.name); $("convoName").textContent = c.name; $("convoUser").textContent = "@" + c.username;
+  $("convoAi").classList.toggle("hidden", !c.ai_mode);
+  $("messages").replaceChildren();
+  await pullMessages(true);
+  clearInterval(msgTimer); msgTimer = setInterval(pullMessages, 2000);
+  $("msgInput").focus();
+  loadChats();
+}
+async function pullMessages(first) {
+  if (!active) return;
+  const who = active;
+  let msgs; try { msgs = await api(`/chats/${encodeURIComponent(who)}/messages?after=${lastId}`); } catch (e) { if (first) toast(e.message); return; }
+  if (who !== active || !msgs.length) return;
+  const box = $("messages"), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  const name = $("convoName").textContent;
+  msgs.forEach((m) => { if (m.id > lastId) { box.append(bubble(m, name)); lastId = m.id; } });
+  if (first || atBottom) box.scrollTop = box.scrollHeight;
+}
+$("composer").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const input = $("msgInput"), text = input.value.trim();
+  if (!text || !active) return;
+  input.value = "";
+  try { const m = await api(`/chats/${encodeURIComponent(active)}/messages`, { method: "POST", json: { text } });
+    if (m.id > lastId) { $("messages").append(bubble(m, "")); lastId = m.id; $("messages").scrollTop = $("messages").scrollHeight; }
+    loadChats(); }
+  catch (e) { input.value = text; toast(e.message); }
+};
+$("backBtn").onclick = () => {
+  active = null; clearInterval(msgTimer);
+  $("convoPane").classList.add("hidden"); $("convoPane").classList.remove("flex");
+  $("listPane").classList.remove("hidden"); $("listPane").classList.add("flex");
+  loadChats();
+};
+
+// ---------- add dopel ----------
+let searchSeq = 0;
+$("addBtn").onclick = () => { showModal("addModal", true); $("searchInput").value = ""; $("searchResults").replaceChildren(hint("Type at least 2 letters of their username.")); $("searchInput").focus(); };
+document.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => showModal("addModal", false));
+$("addModal").onclick = (e) => { if (e.target.id === "addModal") showModal("addModal", false); };
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") showModal("addModal", false); });
+function hint(t) { return el("p", "text-sm text-white/40 px-2 py-4 text-center", t); }
+$("searchInput").oninput = () => { clearTimeout(searchSeq._t); searchSeq._t = setTimeout(runSearch, 250); };
+async function runSearch() {
+  const q = $("searchInput").value.trim().replace(/^@/, "");
+  const out = $("searchResults");
+  if (q.length < 2) { out.replaceChildren(hint("Type at least 2 letters of their username.")); return; }
+  const seq = ++searchSeq;
+  let users; try { users = await api(`/users/search?q=${encodeURIComponent(q)}`); } catch (e) { out.replaceChildren(hint(e.message)); return; }
+  if (seq !== searchSeq) return;
+  out.replaceChildren();
+  if (!users.length) { out.append(hint(`No one called @${q}`)); return; }
+  users.forEach((u) => {
+    const row = el("div", "flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-white/5");
+    row.append(el("div", "w-10 h-10 rounded-full bg-[#6366F1]/80 flex items-center justify-center font-bold text-white", initial(u.name)));
+    const who = el("div", "flex-1 min-w-0"); who.append(el("div", "font-semibold text-white truncate", u.name), el("div", "text-xs text-white/40", "@" + u.username));
+    const labels = { none: "Add", requested: "Requested", incoming: "Accept", friends: "Message" };
+    const btn = el("button", "h-9 px-4 rounded-lg text-sm font-semibold " + (u.relation === "requested" ? "bg-white/5 text-white/40" : "bg-[#6366F1] text-white"), labels[u.relation]);
+    btn.disabled = u.relation === "requested";
+    btn.onclick = async () => {
+      if (u.relation === "friends") { showModal("addModal", false); await loadChats(); openChat(u.username); return; }
+      try { const r = await api("/friends/requests", { method: "POST", json: { username: u.username } });
+        if (r.relation === "friends") { showModal("addModal", false); await refreshList(); openChat(u.username); toast(`You and @${u.username} are connected`); }
+        else { btn.textContent = "Requested"; btn.disabled = true; btn.className = "h-9 px-4 rounded-lg text-sm font-semibold bg-white/5 text-white/40"; loadRequests(); toast(`Request sent to @${u.username}`); } }
+      catch (e) { toast(e.message); }
+    };
+    row.append(who, btn); out.append(row);
+  });
+}
+
+// ---------- views ----------
+function showView(v) {
+  $("chatsView").classList.toggle("hidden", v !== "chats"); $("chatsView").classList.toggle("flex", v === "chats");
+  $("testView").classList.toggle("hidden", v !== "test");
+  $("navChats").classList.toggle("active", v === "chats"); $("navTest").classList.toggle("active", v === "test");
+  if (v === "test") { renderTrainState(); clearInterval(msgTimer); } else if (active) { msgTimer = setInterval(pullMessages, 2000); }
+}
+$("navChats").onclick = () => showView("chats");
+$("navTest").onclick = () => showView("test");
+$("logoutBtn").onclick = () => { clearSession(); localStorage.removeItem("dopel_username"); location.href = "index.html"; };
+
+// ---------- test dopel ----------
+let files = [];
+$("chatFiles").onchange = (e) => {
+  Array.from(e.target.files).forEach((f) => { if (!files.some((x) => x.name === f.name && x.size === f.size)) files.push(f); });
+  e.target.value = ""; renderFiles();
+};
+function renderFiles() {
+  const list = $("fileList"); list.replaceChildren();
+  files.forEach((f, i) => {
+    const chip = el("span", "inline-flex items-center gap-1 text-xs bg-white/5 border border-white/10 rounded-full pl-3 pr-1 py-1 max-w-full");
+    chip.append(el("span", "truncate", f.name));
+    const x = el("button", "w-5 h-5 rounded-full hover:bg-white/10 text-white/50", "×"); x.type = "button"; x.setAttribute("aria-label", "Remove " + f.name);
+    x.onclick = () => { files.splice(i, 1); renderFiles(); };
+    chip.append(x); list.append(chip);
+  });
+}
+async function renderTrainState() {
+  let s; try { s = await api("/persona/status"); } catch { return; }
+  const box = $("trainState"); box.replaceChildren();
+  const pill = (cls, icon, text) => { const p = el("div", "flex items-center gap-2 text-sm rounded-xl px-4 py-3 " + cls); p.append(el("span", "ms", icon), el("span", "", text)); return p; };
+  if (s.status === "training") { box.append(pill("bg-[#6366F1]/15 text-[#c0c1ff]", "progress_activity", "Training your Dopel…")); box.firstChild.firstChild.classList.add("animate-spin"); }
+  else if (s.status === "ready") box.append(pill("bg-emerald-500/10 text-emerald-300", "check_circle", `Trained on ${s.pairs_trained} of your replies` + (s.contacts.length ? ` · chats with ${s.contacts.join(", ")}` : "")));
+  else if (s.status === "error") { $("trainError").textContent = s.error_message || "Training failed."; $("trainError").classList.remove("hidden"); }
+  else box.append(pill("bg-white/5 text-white/60", "info", "Not trained yet"));
+  const ready = s.status === "ready";
+  $("testInput").disabled = !ready; $("testSend").disabled = !ready;
+  $("testInput").placeholder = ready ? "Text your Dopel…" : "Train first to unlock";
+  if (ready && !$("testMessages").children.length) $("testMessages").append(bubble({ from_me: false, text: "ok I'm trained. say something", is_ai: false }, ""));
+  if (s.status === "training") { clearTimeout(trainTimer); trainTimer = setTimeout(renderTrainState, 2000); }
+  else if (me && me.persona_status !== s.status) { await loadMe(); }
+}
+$("trainForm").onsubmit = async (ev) => {
+  ev.preventDefault(); $("trainError").classList.add("hidden");
+  if (!files.length) { $("trainError").textContent = "Pick at least one .txt export."; $("trainError").classList.remove("hidden"); return; }
+  const fd = new FormData(); files.forEach((f) => fd.append("files", f)); fd.append("export_name", $("exportName").value.trim());
+  $("trainBtn").disabled = true;
+  try { await api("/train", { method: "POST", body: fd }); files = []; renderFiles(); me.persona_status = "training"; renderMe(); renderTrainState(); }
+  catch (e) { $("trainError").textContent = e.message; $("trainError").classList.remove("hidden"); }
+  $("trainBtn").disabled = false;
+};
+$("testForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const input = $("testInput"), text = input.value.trim(); if (!text) return;
+  input.value = ""; const box = $("testMessages");
+  box.append(bubble({ from_me: true, text, is_ai: false }, "")); box.scrollTop = box.scrollHeight;
+  const typing = el("div", "self-start text-xs text-white/40 px-2", "Dopel is typing…"); box.append(typing);
+  try { const r = await api("/test-chat", { method: "POST", json: { message: text } }); typing.remove();
+    box.append(bubble({ from_me: false, text: r.reply, is_ai: true }, "Your")); }
+  catch (e) { typing.remove(); box.append(el("div", "self-start text-sm text-[#ffb4ab] px-2", e.message)); }
+  box.scrollTop = box.scrollHeight;
+};
+
+// ---------- start ----------
+(async () => {
+  try { await loadMe(); } catch (e) { toast(e.message); }
+  await refreshList();
+  listTimer = setInterval(() => { if (!$("chatsView").classList.contains("hidden")) refreshList(); }, 4000);
+  if (location.hash === "#test") showView("test");
+})();
+}
+</script>
+</body>
+</html>

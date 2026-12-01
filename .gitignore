@@ -43,3 +43,7 @@ uploads/
 
 # OS generated files
 Thumbs.db
+
+# Per-user model data must never be committed
+backend/storage/
+storage/
