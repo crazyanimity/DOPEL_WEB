@@ -26,7 +26,10 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, password_hash: str) -> bool:
-    return bcrypt.checkpw(password.encode("utf-8")[:72], password_hash.encode("utf-8"))
+    try:
+        return bcrypt.checkpw(password.encode("utf-8")[:72], password_hash.encode("utf-8"))
+    except ValueError:  # malformed hash in the DB — treat as a wrong password, never a 500
+        return False
 
 
 def create_access_token(user_id: str) -> str:

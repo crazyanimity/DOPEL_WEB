@@ -13,8 +13,12 @@ DATABASE_URL = os.getenv("DATABASE_URL") or "sqlite:///./dopel.db"
 
 # Railway (and Heroku) set DATABASE_URL with the "postgres://" scheme,
 # but SQLAlchemy 1.4+ requires "postgresql://".
-if DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+# Always use the psycopg (v3) driver explicitly, so the driver never changes
+# underneath us when SQLAlchemy changes its default.
+for prefix in ("postgres://", "postgresql://", "postgresql+psycopg2://"):
+    if DATABASE_URL.startswith(prefix):
+        DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len(prefix):]
+        break
 
 engine_kwargs = {"pool_pre_ping": True}
 if DATABASE_URL.startswith("sqlite"):

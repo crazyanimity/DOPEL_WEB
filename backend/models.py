@@ -16,7 +16,9 @@ def gen_uuid():
 
 
 def utcnow():
-    return datetime.now(timezone.utc)
+    # Naive UTC on purpose: stored as-is whatever the database's timezone setting is,
+    # and the frontend reads every timestamp as UTC.
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class User(Base):
