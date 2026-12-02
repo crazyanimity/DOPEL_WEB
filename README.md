@@ -8,7 +8,9 @@ Dopel is a messenger where your **Dopel** (an AI trained on your WhatsApp chats)
 3. **Test Dopel** (`app.html#test`): upload `.txt` WhatsApp exports. Smart Mode turns them into
    "they said → you replied" pairs (stored encrypted in Postgres). Then talk to your Dopel privately.
 4. **AI mode**: flip it on and your Dopel answers friends' messages for you, using RAG —
-   the 5 most similar past exchanges + the recent conversation → Claude writes a reply in your style.
+   the 12 most similar past exchanges (matched on letter fragments, so Hinglish spelling variants
+   still match), a few random real messages, a style profile and the recent conversation →
+   Claude writes a reply in your style, split into separate bubbles when you would send bursts.
    AI replies are marked "✦ Dopel" in the chat.
 
 ## Backend (FastAPI, `backend/`)

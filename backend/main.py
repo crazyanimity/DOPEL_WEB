@@ -394,9 +394,13 @@ def _ai_reply(message_id: int):
                 and_(Message.sender_id == msg.sender_id, Message.recipient_id == owner.id),
             ), Message.id < msg.id).order_by(Message.id.desc()).limit(10).all()[::-1]
             history = [("you" if m.sender_id == owner.id else "them", m.text) for m in recent]
-            reply = ml_engine.reply_smart(persona, owner.name, msg.text, history)
+            sender = db.get(User, msg.sender_id)
+            reply = ml_engine.reply_smart(persona, owner.name, msg.text, history,
+                                          contact=sender.name if sender else None)
 
-        db.add(Message(sender_id=owner.id, recipient_id=msg.sender_id, text=reply[:2000], is_ai=True))
+        parts = reply if isinstance(reply, list) else [reply]
+        for part in parts:                            # each part = its own bubble, like real bursts
+            db.add(Message(sender_id=owner.id, recipient_id=msg.sender_id, text=part[:2000], is_ai=True))
         db.commit()
     except HTTPException as e:
         print(f"[ai_reply] skipped: {e.detail}")
@@ -415,10 +419,10 @@ def _run_training(user_id: str, files: list, your_name: str):
     persona = None
     try:
         persona = _persona(db, user_id)
-        combined_df, per_contact = ml_engine.parse_and_pair_uploads(files, your_name)
-        persona.pairs_blob = ml_engine.pack_pairs(combined_df)
-        persona.pairs_trained = len(combined_df)
-        persona.contacts = json.dumps(sorted(per_contact.keys()))
+        data, contacts = ml_engine.parse_and_pair_uploads(files, your_name)
+        persona.pairs_blob = ml_engine.pack_data(data)
+        persona.pairs_trained = len(data["pairs"])
+        persona.contacts = json.dumps(sorted(contacts))
         persona.error_message = None
         persona.status = "ready"
         db.commit()
@@ -486,12 +490,15 @@ def test_chat(request: Request, body: TestChatRequest, db: Session = Depends(get
     if _persona_state(persona) != "ready" or not persona.pairs_blob:
         raise HTTPException(409, "Train your Dopel first — upload your WhatsApp exports above.")
     if ml_engine.is_asking_if_ai(body.message):
-        return {"reply": ml_engine.disclosure_reply(user.name)}
+        text = ml_engine.disclosure_reply(user.name)
+        return {"reply": text, "parts": [text]}
     if not ml_engine.ai_configured():
         raise HTTPException(503, "AI replies aren't switched on yet — the server has no Anthropic API key.")
     if not _take_ai_quota(db, user.id):
         raise HTTPException(429, f"Daily limit of {DAILY_AI_LIMIT} AI replies reached. Try again tomorrow.")
-    return {"reply": ml_engine.reply_smart(persona, user.name, body.message)}
+    history = [(h.role, h.text) for h in body.history[-12:]]
+    parts = ml_engine.reply_smart(persona, user.name, body.message, history)
+    return {"reply": "\n".join(parts), "parts": parts}
 
 
 # ---------------------------------------------------------------------------

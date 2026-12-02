@@ -414,18 +414,27 @@ $("trainForm").onsubmit = async (ev) => {
   if (!files.length) { $("trainError").textContent = "Pick at least one .txt export."; $("trainError").classList.remove("hidden"); return; }
   const fd = new FormData(); files.forEach((f) => fd.append("files", f)); fd.append("export_name", $("exportName").value.trim());
   $("trainBtn").disabled = true;
-  try { await api("/train", { method: "POST", body: fd }); files = []; renderFiles(); me.persona_status = "training"; renderMe(); renderTrainState(); }
+  try { await api("/train", { method: "POST", body: fd }); files = []; renderFiles(); me.persona_status = "training"; renderMe();
+    testLog = []; $("testMessages").replaceChildren(); renderTrainState(); }
   catch (e) { $("trainError").textContent = e.message; $("trainError").classList.remove("hidden"); }
   $("trainBtn").disabled = false;
 };
+// The test conversation so far, sent with each message so the Dopel follows the thread.
+// "them" = you playing the friend, "you" = your Dopel's replies.
+let testLog = [];
 $("testForm").onsubmit = async (ev) => {
   ev.preventDefault();
   const input = $("testInput"), text = input.value.trim(); if (!text) return;
   input.value = ""; const box = $("testMessages");
   box.append(bubble({ from_me: true, text, is_ai: false }, "")); box.scrollTop = box.scrollHeight;
   const typing = el("div", "self-start text-xs text-white/40 px-2", "Dopel is typing…"); box.append(typing);
-  try { const r = await api("/test-chat", { method: "POST", json: { message: text } }); typing.remove();
-    box.append(bubble({ from_me: false, text: r.reply, is_ai: true }, "Your")); }
+  const history = testLog.slice(-12);
+  testLog.push({ role: "them", text });
+  try { const r = await api("/test-chat", { method: "POST", json: { message: text, history } }); typing.remove();
+    (r.parts && r.parts.length ? r.parts : [r.reply]).forEach((part) => {
+      box.append(bubble({ from_me: false, text: part, is_ai: true }, "Your"));
+      testLog.push({ role: "you", text: part });
+    }); }
   catch (e) { typing.remove(); box.append(el("div", "self-start text-sm text-[#ffb4ab] px-2", e.message)); }
   box.scrollTop = box.scrollHeight;
 };
