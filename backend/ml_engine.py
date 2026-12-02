@@ -207,17 +207,27 @@ def reply_smart(persona, your_name: str, message: str,
     import anthropic
     client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
     try:
+        # Current Claude models don't take sampling knobs like temperature — the examples
+        # in the prompt are what steer the style.
         resp = client.messages.create(
-            model=ANTHROPIC_MODEL, max_tokens=MAX_REPLY_TOKENS, temperature=0.8,
+            model=ANTHROPIC_MODEL, max_tokens=MAX_REPLY_TOKENS,
             system=system_prompt, messages=[{"role": "user", "content": user_prompt}],
         )
     except anthropic.RateLimitError:
         raise HTTPException(429, "Dopel is busy right now — try again in a moment.")
+    except anthropic.AuthenticationError:
+        print("[anthropic] authentication failed — check ANTHROPIC_API_KEY")
+        raise HTTPException(503, "AI replies are misconfigured on the server.")
     except anthropic.APIStatusError as e:
         print(f"[anthropic] {e.status_code}: {e.message}")
+        if "credit balance" in str(e.message).lower():
+            raise HTTPException(503, "Dopel's AI credits have run out for now.")
         raise HTTPException(502, "Dopel couldn't come up with a reply right now.")
     except anthropic.APIConnectionError:
         raise HTTPException(502, "Couldn't reach the AI service.")
+    except Exception as e:  # never let an SDK change crash the request
+        print(f"[anthropic] unexpected error: {type(e).__name__}: {e}")
+        raise HTTPException(502, "Dopel couldn't come up with a reply right now.")
 
     text = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text").strip()
     return text.strip('"').strip() or "haha"
