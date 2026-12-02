@@ -78,6 +78,18 @@ async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
                         content={"detail": f"Too many attempts — please wait a bit ({exc.detail})."})
 
 
+@app.middleware("http")
+async def catch_unhandled(request: Request, call_next):
+    """Turns any crash into a JSON 500. Registered before CORS, so CORS wraps it and the
+    browser gets a readable error instead of a misleading CORS failure."""
+    try:
+        return await call_next(request)
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        return JSONResponse(status_code=500, content={"detail": "Something went wrong on our side. Please try again."})
+
+
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()] or [
     "http://localhost:5500", "http://127.0.0.1:5500", "http://localhost:3000", "http://127.0.0.1:3000",
 ]
