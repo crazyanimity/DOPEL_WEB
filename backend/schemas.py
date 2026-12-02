@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 from pydantic import BaseModel, Field
 
 USERNAME_PATTERN = r"^[a-zA-Z0-9_]{3,20}$"
@@ -85,8 +86,14 @@ class SendMessage(BaseModel):
     text: str = Field(..., min_length=1, max_length=2000)
 
 
+class HistoryItem(BaseModel):
+    role: Literal["them", "you"]      # them = the friend (you, testing), you = your Dopel
+    text: str = Field(..., max_length=2000)
+
+
 class TestChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=2000)
+    history: list[HistoryItem] = Field(default_factory=list, max_length=30)
 
 
 class PersonaStatusResponse(BaseModel):
