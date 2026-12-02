@@ -500,7 +500,9 @@ def test_chat(request: Request, body: TestChatRequest, db: Session = Depends(get
 @app.get("/api/health")
 @app.get("/health")
 def health():
-    return {"status": "ok", "ai": ml_engine.ai_configured()}
+    # RENDER_GIT_COMMIT is set by Render, so this shows exactly which code is running.
+    return {"status": "ok", "ai": ml_engine.ai_configured(),
+            "commit": (os.getenv("RENDER_GIT_COMMIT") or "local")[:7], "model": ml_engine.ANTHROPIC_MODEL}
 
 
 @app.get("/")
